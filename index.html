@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+<meta name="theme-color" content="#FF2442">
+<title>売上利益計算表 小紅書</title>
+<style>
+  :root{
+    --paper:#FAF7F2; --ink:#17171A; --ink-soft:#6B6862; --line:#E7E2D8;
+    --surface:#FFFFFF; --jp:#2E4A6B; --jp-tint:#EEF2F7; --jp-line:#D6E0EC;
+    --red:#FF2442; --red-ink:#D91E38; --red-tint:#FFF1F3; --red-line:#FBD9DE;
+    --grn:#1F7A44; --grn-tint:#EAF6EE; --grn-line:#BFE3CC;
+    --sans:system-ui,-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","PingFang SC","Microsoft YaHei","Yu Gothic","Noto Sans CJK JP",sans-serif;
+    --mono:ui-monospace,"SFMono-Regular",Menlo,monospace;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.5;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;padding:20px 14px 60px;}
+  .wrap{max-width:640px;margin:0 auto;}
+  .eyebrow{font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;}
+  h1{font-size:24px;font-weight:800;letter-spacing:-.01em;margin:4px 0 3px;}
+  h1 span{color:var(--red-ink);}
+  .sub{font-size:13px;color:var(--ink-soft);margin-bottom:16px;}
+  .panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px;}
+  .panel.money{border-color:var(--jp-line);}
+  .panel.cn{border-color:var(--red-line);}
+  .phead{display:flex;align-items:center;gap:8px;padding:13px 16px;font-size:12.5px;font-weight:700;letter-spacing:.03em;}
+  .phead.money{background:var(--jp-tint);color:var(--jp);border-bottom:1px solid var(--jp-line);}
+  .phead.cn{background:var(--red-tint);color:var(--red-ink);border-bottom:1px solid var(--red-line);}
+  .pbody{padding:16px;display:flex;flex-direction:column;gap:13px;}
+  .field{display:flex;flex-direction:column;gap:5px;}
+  label.lbl{font-size:11.5px;font-weight:600;color:var(--ink-soft);letter-spacing:.02em;}
+  input,textarea{font-family:var(--sans);font-size:16px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:10px 11px;width:100%;transition:border-color .15s,box-shadow .15s;}
+  textarea{resize:vertical;min-height:88px;line-height:1.55;}
+  input:focus,textarea:focus{outline:none;border-color:var(--jp);box-shadow:0 0 0 3px rgba(46,74,107,.12);}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:11px;}
+  .with-btn{display:flex;gap:8px;align-items:stretch;}
+  .with-btn input{flex:1;}
+  .mini-btn{white-space:nowrap;background:var(--jp);color:#fff;border:none;border-radius:9px;padding:0 14px;font-family:var(--sans);font-size:13px;font-weight:700;cursor:pointer;transition:background .15s,transform .05s;}
+  .mini-btn:active{transform:translateY(1px);}
+  .mini-btn:disabled{background:#B9C2CE;cursor:not-allowed;}
+  .hint{font-weight:400;color:#B7B1A6;font-size:10.5px;}
+  .rate-info{font-size:11px;color:var(--jp);font-weight:600;}
+  .calc-btn{background:var(--jp);color:#fff;border:none;border-radius:9px;padding:11px;font-family:var(--sans);font-size:13.5px;font-weight:700;cursor:pointer;width:100%;transition:background .15s,transform .05s;}
+  .calc-btn:active{transform:translateY(1px);background:#243c58;}
+  .calc-out{background:#fff;border:1px solid var(--jp-line);border-radius:9px;padding:12px;font-size:13px;line-height:1.6;}
+  .calc-out .big{font-size:20px;font-weight:800;color:var(--jp);font-family:var(--mono);}
+  .calc-out .sub{font-size:11.5px;color:var(--ink-soft);margin-top:6px;}
+  .calc-out .warn{color:var(--red-ink);font-weight:600;}
+  .apply{margin-left:8px;display:inline-flex;align-items:center;gap:6px;background:var(--red);color:#fff;border:none;border-radius:8px;padding:8px 12px;font-family:var(--sans);font-size:12.5px;font-weight:700;cursor:pointer;vertical-align:middle;}
+  .apply:active{transform:translateY(1px);}
+  .price-hi input{border-color:var(--red-line);background:#FFFCFD;font-weight:700;}
+  .profit-box{border-radius:10px;padding:12px;font-size:13px;}
+  .profit-box.muted{background:#F7F4EE;color:var(--ink-soft);font-size:12px;line-height:1.6;}
+  .profit-box.pos{background:var(--grn-tint);border:1px solid var(--grn-line);}
+  .profit-box.neg{background:var(--red-tint);border:1px solid var(--red-line);}
+  .pf-row{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;}
+  .pf-label{font-weight:700;font-size:12px;color:var(--ink-soft);}
+  .pf-amt{font-family:var(--mono);font-weight:800;font-size:19px;}
+  .profit-box.pos .pf-amt{color:var(--grn);}
+  .profit-box.neg .pf-amt{color:var(--red-ink);}
+  .pf-jpy{font-size:12px;font-weight:600;color:var(--ink-soft);}
+  .pf-sub{font-size:11.5px;color:var(--ink-soft);margin-top:5px;}
+  .gen{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--red);color:#fff;border:none;border-radius:10px;padding:13px 16px;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;width:100%;transition:background .15s,transform .05s;}
+  .gen:active{transform:translateY(1px);background:var(--red-ink);}
+  .gen:disabled{background:#D9D4CB;cursor:not-allowed;}
+  .out-empty{color:#B7B1A6;text-align:center;font-size:13px;padding:22px 10px;line-height:1.6;}
+  .out-body{font-size:14px;line-height:1.75;white-space:pre-wrap;color:#2A2A2E;background:#fff;border:1px solid var(--red-line);border-radius:9px;padding:12px;}
+  .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:11px;}
+  .btn{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:13px;font-weight:600;padding:10px 13px;border-radius:8px;cursor:pointer;transition:all .14s;border:1px solid var(--line);background:#fff;color:var(--ink);}
+  .btn:active{transform:scale(.97);}
+  .btn.primary{background:var(--jp);border-color:var(--jp);color:#fff;}
+  .add-btn{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--grn);color:#fff;border:none;border-radius:12px;padding:15px 16px;font-family:var(--sans);font-size:15px;font-weight:800;cursor:pointer;width:100%;margin-bottom:16px;transition:background .15s,transform .05s;box-shadow:0 2px 8px rgba(31,122,68,.18);}
+  .add-btn:active{transform:translateY(1px);}
+  .list-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 12px;}
+  .list-title{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;}
+  .count{font-size:12px;color:var(--ink-soft);font-weight:600;background:#EFEBE3;padding:2px 9px;border-radius:999px;}
+  .item{background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:13px 14px;margin-bottom:9px;}
+  .item-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;}
+  .item-name{font-size:14px;font-weight:700;overflow:hidden;text-overflow:ellipsis;}
+  .item-meta{font-size:11.5px;color:var(--ink-soft);margin-top:3px;display:flex;gap:9px;flex-wrap:wrap;align-items:center;}
+  .m-est{font-family:var(--mono);}
+  .m-price{font-family:var(--mono);color:var(--red-ink);font-weight:600;}
+  .icon-btn{border:1px solid var(--line);background:#fff;border-radius:7px;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink-soft);flex-shrink:0;}
+  .icon-btn:active{border-color:var(--red);color:var(--red);}
+  .item-actual{display:flex;align-items:center;gap:9px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);flex-wrap:wrap;}
+  .item-actual label{font-size:11px;color:var(--ink-soft);font-weight:600;white-space:nowrap;}
+  .actual-in{width:130px;font-size:15px;padding:7px 9px;}
+  .item-profit{font-size:12.5px;}
+  .ip{font-family:var(--mono);font-weight:700;}
+  .ip.pos{color:var(--grn);}
+  .ip.neg{color:var(--red-ink);}
+  .ip.muted{color:#B7B1A6;font-family:var(--sans);font-weight:400;}
+  .item-caption{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:#3a3a3e;line-height:1.6;display:none;white-space:pre-wrap;}
+  .item.open .item-caption{display:block;}
+  .toggle{font-size:11.5px;color:var(--jp);font-weight:600;cursor:pointer;margin-top:9px;display:inline-block;}
+  .list-empty{text-align:center;color:#B7B1A6;font-size:13px;padding:26px;border:1px dashed var(--line);border-radius:11px;}
+  .foot{margin-top:26px;font-size:11.5px;color:var(--ink-soft);line-height:1.7;border-top:1px solid var(--line);padding-top:14px;}
+  .foot b{color:var(--ink);font-weight:600;}
+  .toolbar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px;}
+  .tbtn{display:inline-flex;align-items:center;gap:6px;font-family:var(--sans);font-size:12.5px;font-weight:600;padding:9px 13px;border-radius:9px;cursor:pointer;border:1px solid var(--line);background:#fff;color:var(--ink);transition:all .14s;}
+  .tbtn:active{transform:scale(.97);}
+  .tbtn.danger{color:var(--red-ink);border-color:var(--red-line);background:var(--red-tint);}
+  .spinner{width:13px;height:13px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block;vertical-align:middle;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:var(--ink);color:#fff;font-size:13px;font-weight:600;padding:11px 18px;border-radius:999px;opacity:0;transition:all .25s;pointer-events:none;z-index:50;max-width:90%;text-align:center;}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important;}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="eyebrow">JP → 小红书</div>
+  <h1>売上利益計算表 <span>小紅書</span></h1>
+  <div class="sub">予想落札から利益を計算。売れたら落札額を入れて確定。商品説明は貼り付けると中国語に翻訳します</div>
+
+  <div class="toolbar">
+    <button class="tbtn" id="backupBtn">💾 バックアップ保存</button>
+    <button class="tbtn" id="restoreBtn">📂 読み込み（置換）</button>
+    <button class="tbtn" id="mergeBtn">➕ 追加読み込み（合体）</button>
+    <button class="tbtn danger" id="resetBtn">↺ リセット</button>
+    <input type="file" id="importFile" accept="application/json,.json" style="display:none">
+  </div>
+
+  <!-- 価格・利益 -->
+  <section class="panel money">
+    <div class="phead money">💹 商品・利益計算</div>
+    <div class="pbody">
+      <div class="field"><label class="lbl">商品名</label><input id="f_name"></div>
+      <div class="row2">
+        <div class="field"><label class="lbl">予想落札価格（円）</label><input id="f_estjpy" inputmode="numeric"></div>
+        <div class="field"><label class="lbl">諸経費（円）</label><input id="f_extra" inputmode="numeric" value="2800"></div>
+      </div>
+      <div class="field">
+        <label class="lbl">為替レート（円/元）</label>
+        <div class="with-btn">
+          <input id="f_rate" inputmode="decimal" value="20.5">
+          <button class="mini-btn" id="rateBtn">最新レート取得</button>
+        </div>
+        <span class="rate-info" id="rateInfo"></span>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">小紅書手数料（％）</label><input id="f_fee" inputmode="decimal" value="0.6"></div>
+        <div class="field"><label class="lbl">目標利益率（％）</label><input id="f_margin" inputmode="decimal" value="30"></div>
+      </div>
+      <button class="calc-btn" id="calcBtn">推奨売価を計算</button>
+      <div class="calc-out" id="calcOut" style="display:none"></div>
+      <div class="field price-hi"><label class="lbl">希望売価（元）＝小紅書での売値</label><input id="f_price" inputmode="numeric"></div>
+      <div class="field"><label class="lbl">落札額（円）<span class="hint">※売れてYahooで落札したら入力</span></label><input id="f_actualjpy" inputmode="numeric"></div>
+      <div class="profit-box muted" id="profitBox">予想落札価格・希望売価・為替を入れると、予想利益が表示されます。落札額を入れると確定利益に切り替わります。</div>
+    </div>
+  </section>
+
+  <!-- 商品説明 → 翻訳 -->
+  <section class="panel cn">
+    <div class="phead cn">📝 商品説明 → 小紅書（中国語に翻訳）</div>
+    <div class="pbody">
+      <div class="field">
+        <label class="lbl">商品説明（元ページからコピペ）</label>
+        <textarea id="f_paste" placeholder="元ページの説明文をここに貼り付け。"></textarea>
+        <span class="hint">※「小紅書キャプションを作成」で中国語に翻訳します（ネット接続が必要・機械翻訳のため投稿前に見直しを）。</span>
+      </div>
+      <button class="gen" id="genBtn">✨ 小紅書キャプションを作成（翻訳）</button>
+      <div id="outArea"><div class="out-empty">商品説明を貼り付けて作成すると、中国語訳がここに表示されます。</div></div>
+    </div>
+  </section>
+
+  <button class="add-btn" id="addBtn">＋ この商品をリストに追加</button>
+
+  <!-- list -->
+  <div class="list-head">
+    <div class="list-title">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4h18M3 12h18M3 20h18"/></svg>
+      計算表 <span class="count" id="listCount">0件</span>
+    </div>
+  </div>
+  <div id="listArea"><div class="list-empty">「この商品をリストに追加」で、ここに計算表が作られます。落札額は後からこの表で入力できます。</div></div>
+
+  <div class="foot">
+    <b>使い方：</b> 予想落札価格を入れて利益を確認 → 希望売価を決めて追加 → 小紅書に出品。売れてYahooで落札したら、表の「落札額」を入力すると<b>確定利益</b>が出ます。<br>
+    ※ 為替は「最新レート取得」でその日（休場日は直近）のレートが入ります。データはこのブラウザに保存され、端末をまたぐ時は「バックアップ保存／合体」で。Excelはネット接続時のみ（オフライン時はCSV）。
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const KEY="xh_helper_v3";
+
+let current=null;            // 直近の翻訳結果 {caption}
+let list=(load().list)||[];
+function g(id){return document.getElementById(id);}
+function num(id){ const v=parseFloat(String(g(id).value).replace(/[^\d.\-]/g,"")); return isFinite(v)?v:0; }
+function xnum(v){ const x=parseFloat(String(v==null?"":v).replace(/[^\d.\-]/g,"")); return isFinite(x)?x:0; }
+
+// ---------- 保存/復元 ----------
+function fillForm(f){ f=f||{};
+  g("f_name").value=f.name||""; g("f_estjpy").value=f.estJpy||"";
+  g("f_extra").value=(f.extra!=null&&f.extra!=="")?f.extra:"2800";
+  g("f_rate").value=f.rate||"20.5"; g("f_fee").value=(f.fee!=null&&f.fee!=="")?f.fee:"0.6"; g("f_margin").value=f.margin||"30";
+  g("f_price").value=f.price||""; g("f_actualjpy").value=f.actualJpy||""; g("f_paste").value=f.paste||"";
+}
+const saved=load(); if(saved.form) fillForm(saved.form);
+function saveForm(){ const cur=load();
+  cur.form={ name:g("f_name").value, estJpy:g("f_estjpy").value, extra:g("f_extra").value, rate:g("f_rate").value,
+    fee:g("f_fee").value, margin:g("f_margin").value, price:g("f_price").value, actualJpy:g("f_actualjpy").value, paste:g("f_paste").value };
+  cur.list=list; try{ localStorage.setItem(KEY,JSON.stringify(cur)); }catch(_){} }
+function persist(){ saveForm(); }
+function load(){ try{ return JSON.parse(localStorage.getItem(KEY))||{}; }catch(_){ return {}; } }
+
+// ---------- 利益計算 ----------
+function computeProfit(o){
+  const price=parseFloat(o.price)||0, rate=parseFloat(o.rate)||0, fee=(parseFloat(o.fee)||0)/100, extra=parseFloat(o.extra)||0;
+  const hasActual=o.actualJpy!=null && String(o.actualJpy).trim()!=="" && (parseFloat(o.actualJpy)||0)>0;
+  const jpyCost=(hasActual?(parseFloat(o.actualJpy)||0):(parseFloat(o.estJpy)||0))+extra;
+  if(!price || !rate || (!hasActual && !(parseFloat(o.estJpy)>0))) return null;
+  const costCNY=jpyCost/rate, revCNY=price*(1-fee);
+  const profitCNY=revCNY-costCNY, profitJPY=profitCNY*rate, marginPct=price>0?profitCNY/price*100:0;
+  return { hasActual, profitCNY, profitJPY, marginPct, costCNY, jpyCost };
+}
+function renderProfitBox(){
+  const p=computeProfit({price:g("f_price").value,estJpy:g("f_estjpy").value,actualJpy:g("f_actualjpy").value,extra:g("f_extra").value,rate:g("f_rate").value,fee:g("f_fee").value});
+  const box=g("profitBox");
+  if(!p){ box.className="profit-box muted"; box.innerHTML="予想落札価格・希望売価・為替を入れると、予想利益が表示されます。落札額を入れると確定利益に切り替わります。"; return; }
+  box.className="profit-box "+(p.profitCNY>=0?"pos":"neg");
+  box.innerHTML=`<div class="pf-row"><span class="pf-label">${p.hasActual?"確定利益":"予想利益"}</span>`+
+    `<span class="pf-amt">${p.profitCNY>=0?"+":""}${p.profitCNY.toFixed(0)} 元 <span class="pf-jpy">(約 ${p.profitJPY>=0?"+":""}¥${Math.round(p.profitJPY).toLocaleString()})</span></span></div>`+
+    `<div class="pf-sub">利益率 ${p.marginPct.toFixed(1)}%　／　原価 ${p.costCNY.toFixed(1)}元（${p.hasActual?"落札額":"予想落札"}＋諸経費 ¥${p.jpyCost.toLocaleString()}）</div>`;
+}
+["f_price","f_estjpy","f_actualjpy","f_extra","f_rate","f_fee"].forEach(id=>{ g(id).addEventListener("input",()=>{ renderProfitBox(); saveForm(); }); });
+["f_name","f_paste","f_margin"].forEach(id=>{ g(id).addEventListener("input",saveForm); });
+
+// ---------- 推奨売価 ----------
+g("calcBtn").onclick=()=>{
+  const cost=num("f_estjpy")+num("f_extra"), rate=num("f_rate"), fee=num("f_fee")/100, margin=num("f_margin")/100;
+  const out=g("calcOut"); out.style.display="block";
+  if(!cost){ out.innerHTML='<span class="warn">予想落札価格（円）を入力してください。</span>'; return; }
+  if(!rate){ out.innerHTML='<span class="warn">為替レートを入力してください。</span>'; return; }
+  const denom=1-fee-margin;
+  if(denom<=0){ out.innerHTML='<span class="warn">手数料＋目標利益率が100%以上です。数値を見直してください。</span>'; return; }
+  const costCNY=cost/rate, sell=Math.ceil(costCNY/denom);
+  out.innerHTML=`推奨売価：<span class="big">${sell} 元</span><button class="apply" id="applyPrice">希望売価に反映</button>`+
+    `<div class="sub">原価 ${costCNY.toFixed(1)}元（予想落札＋諸経費 ¥${cost.toLocaleString()}）で目標利益率 ${(margin*100).toFixed(0)}% を確保する売値です。</div>`;
+  g("applyPrice").onclick=()=>{ g("f_price").value=sell; renderProfitBox(); saveForm(); toast("希望売価に反映しました"); };
+  saveForm();
+};
+
+// ---------- 為替レート取得 ----------
+async function fetchRate(){
+  try{ const res=await fetch("https://api.frankfurter.app/latest?from=CNY&to=JPY"); if(res.ok){ const d=await res.json(); if(d&&d.rates&&d.rates.JPY) return {rate:d.rates.JPY,date:d.date}; } }catch(_){}
+  try{ const res=await fetch("https://open.er-api.com/v6/latest/CNY"); if(res.ok){ const d=await res.json(); if(d&&d.rates&&d.rates.JPY) return {rate:d.rates.JPY,date:(d.time_last_update_utc||"").slice(0,16)}; } }catch(_){}
+  return null;
+}
+g("rateBtn").onclick=async()=>{
+  const btn=g("rateBtn"); const ol=btn.textContent; btn.disabled=true; btn.textContent="取得中…";
+  const r=await fetchRate(); btn.disabled=false; btn.textContent=ol;
+  if(r){ g("f_rate").value=r.rate.toFixed(2); g("rateInfo").textContent="最新: 1元 = "+r.rate.toFixed(2)+"円"+(r.date?"（"+r.date+"）":""); renderProfitBox(); saveForm(); toast("最新レートを反映しました"); }
+  else { g("rateInfo").textContent=""; toast("レートを取得できませんでした。手入力してください。"); }
+};
+
+// ---------- 翻訳（日→中） ----------
+function decodeEnt(s){ return String(s).replace(/&#39;/g,"'").replace(/&quot;/g,'"').replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">"); }
+async function translateToZh(text){
+  const q=text.slice(0,1800);
+  try{ const url="https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=zh-CN&dt=t&q="+encodeURIComponent(q);
+    const res=await fetch(url); if(res.ok){ const d=await res.json(); if(Array.isArray(d)&&Array.isArray(d[0])){ const out=d[0].map(s=>s&&s[0]?s[0]:"").join(""); if(out.trim()) return decodeEnt(out); } } }catch(_){}
+  try{ const url="https://api.mymemory.translated.net/get?q="+encodeURIComponent(q.slice(0,480))+"&langpair=ja|zh-CN";
+    const res=await fetch(url); if(res.ok){ const d=await res.json(); if(d&&d.responseData&&d.responseData.translatedText) return decodeEnt(d.responseData.translatedText); } }catch(_){}
+  return null;
+}
+g("genBtn").onclick=async()=>{
+  const paste=g("f_paste").value.trim();
+  if(!paste){ toast("商品説明を貼り付けてください"); return; }
+  saveForm();
+  const btn=g("genBtn"); const ol=btn.textContent; btn.disabled=true; btn.innerHTML='<span class="spinner"></span> 翻訳中…';
+  const t=await translateToZh(paste); btn.disabled=false; btn.textContent=ol;
+  const caption=t||paste;
+  if(!t) toast("翻訳できませんでした。原文を表示します");
+  current={caption};
+  renderOut();
+};
+function renderOut(){
+  const a=g("outArea");
+  if(!current){ a.innerHTML='<div class="out-empty">商品説明を貼り付けて作成すると、中国語訳がここに表示されます。</div>'; return; }
+  a.innerHTML=`<div class="out-body">${esc(current.caption)}</div><div class="acts"><button class="btn" id="copyBtn">⧉ コピー</button></div>`;
+  g("copyBtn").onclick=()=>copy(current.caption);
+}
+
+// ---------- リスト追加 ----------
+g("addBtn").onclick=()=>{
+  const name=g("f_name").value.trim();
+  if(!name){ toast("商品名を入力してください"); return; }
+  list.unshift({ id:Date.now(), name,
+    estJpy:g("f_estjpy").value.trim(), extra:g("f_extra").value.trim(), rate:g("f_rate").value.trim(),
+    fee:g("f_fee").value.trim(), price:g("f_price").value.trim(), actualJpy:g("f_actualjpy").value.trim(),
+    caption:(current&&current.caption)||"" });
+  persist(); renderList(); toast("リストに追加しました");
+  // 次の入力へ（金額の設定は残す）
+  g("f_name").value=""; g("f_estjpy").value=""; g("f_price").value=""; g("f_actualjpy").value=""; g("f_paste").value="";
+  current=null; renderOut(); renderProfitBox(); saveForm();
+};
+
+// ---------- リスト表示 ----------
+function itemCaption(it){ if(it.caption) return it.caption; if(it.body) return `${it.title||""}\n\n${it.body}\n\n${(it.hashtags||[]).join(" ")}`.trim(); return ""; }
+function itemProfitHtml(it){
+  const p=computeProfit(it);
+  if(!p) return `<span class="ip muted">売価・レート未設定</span>`;
+  const cls=p.profitCNY>=0?"pos":"neg", label=p.hasActual?"確定":"予想";
+  return `<span class="ip ${cls}">${label}利益 ${p.profitCNY>=0?"+":""}${p.profitCNY.toFixed(0)}元 (¥${Math.round(p.profitJPY).toLocaleString()}) ・ ${p.marginPct.toFixed(0)}%</span>`;
+}
+function renderList(){
+  g("listCount").textContent=list.length+"件";
+  const a=g("listArea");
+  if(!list.length){ a.innerHTML=`<div class="list-empty">「この商品をリストに追加」で、ここに計算表が作られます。落札額は後からこの表で入力できます。</div>`; return; }
+  a.innerHTML=list.map(it=>{ const cap=itemCaption(it); return `
+    <div class="item" data-id="${it.id}">
+      <div class="item-top">
+        <div style="min-width:0">
+          <div class="item-name">${esc(it.name)}</div>
+          <div class="item-meta">
+            ${it.estJpy?`<span class="m-est">予想落札 ¥${esc(it.estJpy)}</span>`:""}
+            ${it.price?`<span class="m-price">売 ${esc(it.price)}元</span>`:""}
+          </div>
+        </div>
+        <button class="icon-btn del" aria-label="削除">🗑</button>
+      </div>
+      <div class="item-actual">
+        <label>落札額（円）</label>
+        <input class="actual-in" inputmode="numeric" value="${esc(it.actualJpy||"")}" placeholder="落札したら入力">
+        <span class="item-profit">${itemProfitHtml(it)}</span>
+      </div>
+      ${cap?`<span class="toggle">中国語文を表示 ▾</span><div class="item-caption">${esc(cap)}</div>`:""}
+    </div>`; }).join("");
+  a.querySelectorAll(".item").forEach(node=>{
+    const id=Number(node.dataset.id); const it=list.find(x=>x.id===id);
+    node.querySelector(".del").onclick=()=>{ list=list.filter(x=>x.id!==id); persist(); renderList(); toast("削除しました"); };
+    const ain=node.querySelector(".actual-in");
+    ain.addEventListener("input",()=>{ it.actualJpy=ain.value.trim(); node.querySelector(".item-profit").innerHTML=itemProfitHtml(it); persist(); });
+    const tg=node.querySelector(".toggle");
+    if(tg) tg.onclick=()=>{ node.classList.toggle("open"); tg.textContent=node.classList.contains("open")?"中国語文を隠す ▴":"中国語文を表示 ▾"; };
+  });
+}
+
+// ---------- backup / restore / merge / reset ----------
+g("backupBtn").onclick=()=>{ saveForm(); const data=load();
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:"application/json"}));
+  const a=document.createElement("a"); a.href=url; a.download="小紅書_バックアップ_"+new Date().toISOString().slice(0,10)+".json"; document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url); toast("バックアップを保存しました"); };
+let importMode="replace";
+g("restoreBtn").onclick=()=>{ importMode="replace"; g("importFile").click(); };
+g("mergeBtn").onclick=()=>{ importMode="merge"; g("importFile").click(); };
+g("importFile").onchange=e=>{ const file=e.target.files[0]; if(!file) return; const rd=new FileReader();
+  rd.onload=()=>{ try{ const data=JSON.parse(rd.result);
+      if(typeof data!=="object"||data===null) throw 0; if(data.list!=null&&!Array.isArray(data.list)) throw 0;
+      const incoming=Array.isArray(data.list)?data.list:[];
+      if(importMode==="merge"){
+        const ids=new Set(list.map(x=>x.id)); let added=0;
+        incoming.forEach(it=>{ if(it && !ids.has(it.id)){ list.push(it); ids.add(it.id); added++; } });
+        list.sort((a,b)=>(b.id||0)-(a.id||0)); persist(); renderList();
+        toast(added+"件を追加しました（既存"+(incoming.length-added)+"件は据え置き）");
+      } else {
+        list=incoming; try{ localStorage.setItem(KEY,JSON.stringify(data)); }catch(_){}
+        fillForm(data.form||{}); current=null; renderOut();
+        renderProfitBox(); renderList(); toast("データを読み込みました（置き換え）");
+      }
+    }catch(_){ toast("読み込めませんでした（ファイルをご確認ください）"); } g("importFile").value=""; };
+  rd.readAsText(file); };
+g("resetBtn").onclick=()=>{
+  if(list.length===0 && !g("f_name").value && !g("f_paste").value && !g("f_estjpy").value){ toast("すでに空です"); return; }
+  if(!confirm("すべてのデータ（入力内容と計算表）を削除して初期状態に戻します。\n※ 残したい場合は先に「バックアップ保存」をしてください。\n\n削除してよろしいですか？")) return;
+  try{ localStorage.removeItem(KEY); }catch(_){}
+  list=[]; current=null; fillForm({}); g("rateInfo").textContent=""; g("calcOut").style.display="none";
+  renderOut(); renderProfitBox(); renderList(); toast("リセットしました");
+};
+
+// ---------- helpers ----------
+function esc(s){ return String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+function copy(text){ if(navigator.clipboard&&navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(()=>toast("コピーしました")).catch(()=>fallbackCopy(text)); } else fallbackCopy(text); }
+function fallbackCopy(text){ const ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy"); toast("コピーしました"); }catch(_){ toast("コピーできませんでした"); } ta.remove(); }
+let toastT; function toast(msg){ const t=g("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toastT); toastT=setTimeout(()=>t.classList.remove("show"),1800); }
+
+renderProfitBox(); renderList();
+</script>
+</body>
+</html>
